@@ -96,8 +96,9 @@ uninstalls the helper.
 On the tablet the target is chosen in `PickerActivity` (opened from the
 helper's ongoing notification or its drawer entry) and kept in the helper's
 SharedPreferences; a newer target in `/data/local/tmp/embertools_target` (a
-fresh `apply`) wins over it. The stock launcher is selectable only behind a
-password (`Lock`). `onServiceConnected` only nudges to the target within 3 min
+fresh `apply`) wins over it, so ADB access needs no password. Every switch on
+the tablet (picker, notification action, the `pick` extra) goes through the
+password (`Lock`), the stock launcher included. `onServiceConnected` only nudges to the target within 3 min
 of boot: the service also reconnects on any accessibility re-bind (e.g. a
 `uiautomator` run), and must not pull the launcher over the app in use then.
 

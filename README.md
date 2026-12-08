@@ -93,24 +93,28 @@ archives (`.apkm` / `.xapk` / `.apks`), and directory batches.
 On the tablet, the helper keeps an ongoing notification, **Home → _launcher_**:
 
 - Tap it to open the **Home picker**, which lists every installed app that
-  registers a Home screen (a launcher, or e.g. Home Assistant in launcher mode).
-  Picking one makes it the target at once. The picker is also in the app drawer.
-- Expand it for a one-tap **Back to _previous launcher_**, the way out if the
-  current Home app misbehaves. The notification shade still opens over
-  full-screen apps.
-- The stock **Amazon launcher** is in the picker too, behind a password set on
-  the tablet (salted PBKDF2; 5 wrong tries lock it for 60 s). While it is the
-  target the redirect stands aside. The notification action and the no-UI path
-  below never switch to it.
+  registers a Home screen (a launcher, or e.g. Home Assistant in launcher mode)
+  and the stock **Amazon launcher**. The picker is also in the app drawer.
+- **Every switch asks for a password**, set on the tablet before the first
+  switch (salted PBKDF2; 5 wrong tries lock it for 60 s). While the Amazon
+  launcher is the target the redirect stands aside.
+- Expand the notification for **Back to _previous launcher_**, the way out if
+  the current Home app misbehaves; it asks for the password too. The
+  notification shade still opens over full-screen apps.
 - If the target can't be started (uninstalled, say), Home falls back to the
   previous launcher instead of staying on the Fire launcher.
 
-A target set with `apply --launcher` still wins over a choice made on the
-tablet. Without the UI, over ADB:
-`am start -n <helper>/<helper>.PickerActivity --es pick <pkg>/<activity>`.
-Forgot the password: `adb shell pm clear <helper>` clears it (and the tablet-side
-choices, and Android drops the accessibility service on clear), then re-run
-`apply launcher_swap`.
+Over ADB nothing needs the password, which is the way back if it is forgotten,
+even from a full-screen Home app:
+
+- `apply launcher_swap --launcher <pkg>/<activity>` switches Home at once: a
+  target set with `apply` wins over a choice made on the tablet.
+- `adb shell pm clear <helper>` deletes the password (and the tablet-side
+  choices; Android also drops the accessibility service on clear), then re-run
+  `apply launcher_swap`.
+
+`am start -n <helper>/<helper>.PickerActivity --es pick <pkg>/<activity>` opens
+the password prompt for one launcher.
 
 Side effects: the long-press-Home / assist gesture does nothing while active; a
 Fire OS update resets the settings (re-run the mod). `revert` clears everything

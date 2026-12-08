@@ -29,12 +29,13 @@ import java.util.List;
 
 /**
  * Pick which app the Home button opens. Lists every installed app that
- * registered a Home screen. Picking one makes it the target and opens it.
- * The stock Amazon launcher is offered too, behind a password (Lock).
+ * registered a Home screen, and the stock Amazon launcher. Every switch asks
+ * for the password (Lock), which has to be set before the first switch.
  *
- * Also reachable without the UI: the notification's switch action, and over
- * ADB with
+ * The notification's switch action, and ADB with
  *   am start -n <helper>/<helper>.PickerActivity --es pick <pkg>/<activity>
+ * open the same password prompt for that one launcher. `apply --launcher`
+ * over ADB (TARGET_FILE) is the only way to change the target without it.
  */
 public class PickerActivity extends Activity {
     static final String EXTRA_PICK = "pick";
@@ -47,11 +48,14 @@ public class PickerActivity extends Activity {
         super.onCreate(b);
         String pick = getIntent().getStringExtra(EXTRA_PICK);
         if (pick != null) {
-            // The no-UI path (notification action, ADB) never reaches the stock
-            // launcher: that one is only offered behind the password below.
             ComponentName cn = ComponentName.unflattenFromString(pick);
-            if (cn != null && !Targets.isStock(cn) && Targets.installed(this, cn)) choose(this, cn);
-            finish();
+            if (cn == null || !Targets.installed(this, cn)) {
+                finish();
+                return;
+            }
+            setTitle(getString(R.string.switch_to, Targets.label(this, cn)));
+            setContentView(new View(this));
+            switchTo(cn);
             return;
         }
         setTitle(R.string.picker_title);
@@ -115,10 +119,9 @@ public class PickerActivity extends Activity {
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int i, long id) {
                 if (i < apps.size()) {
-                    choose(PickerActivity.this, component(apps.get(i)));
-                    finish();
+                    switchTo(component(apps.get(i)));
                 } else if (fireInstalled && i == apps.size()) {
-                    pickFire();
+                    switchTo(Targets.FIRE);
                 } else {
                     changePassword();
                 }
@@ -127,52 +130,67 @@ public class PickerActivity extends Activity {
         setContentView(list);
     }
 
-    /** The stock launcher: ask for the password (or have one set first). */
-    private void pickFire() {
-        if (!Lock.isSet(this)) {
-            toast(getString(R.string.need_password_first));
-            changePassword();
+    /** Switch Home to `cn` once the password is given (set one first if there is
+     *  none). Picking the current target just closes. Giving up closes too. */
+    private void switchTo(final ComponentName cn) {
+        if (cn.equals(Targets.current(this))) {
+            finish();
             return;
         }
-        askPassword(getString(R.string.enter_password), new Answer() {
+        final Runnable done = new Runnable() {
+            public void run() {
+                choose(PickerActivity.this, cn);
+                finish();
+            }
+        };
+        if (!Lock.isSet(this)) {
+            toast(getString(R.string.need_password_first));
+            askNewPassword(done);
+            return;
+        }
+        askPassword(getString(R.string.enter_password, Targets.label(this, cn)), new Answer() {
             public void got(String pw) {
-                if (checkOrComplain(pw)) {
-                    choose(PickerActivity.this, Targets.FIRE);
-                    finish();
-                }
+                if (checkOrComplain(pw)) done.run();
+                else finish();
             }
         });
     }
 
     /** Set the password, or change it after the current one is given. */
     private void changePassword() {
+        final Runnable refresh = new Runnable() {
+            public void run() { recreate(); }
+        };
         if (!Lock.isSet(this)) {
-            askNewPassword();
+            askNewPassword(refresh);
             return;
         }
         askPassword(getString(R.string.current_password), new Answer() {
             public void got(String pw) {
-                if (checkOrComplain(pw)) askNewPassword();
+                if (checkOrComplain(pw)) askNewPassword(refresh);
             }
         });
     }
 
-    private void askNewPassword() {
+    /** Ask for a new password twice and save it, then run `then`. */
+    private void askNewPassword(final Runnable then) {
         askPassword(getString(R.string.new_password, Lock.MIN_LENGTH), new Answer() {
             public void got(final String first) {
                 if (first.length() < Lock.MIN_LENGTH) {
                     toast(getString(R.string.too_short, Lock.MIN_LENGTH));
+                    abort();
                     return;
                 }
                 askPassword(getString(R.string.repeat_password), new Answer() {
                     public void got(String second) {
                         if (!first.equals(second)) {
                             toast(getString(R.string.mismatch));
+                            abort();
                             return;
                         }
                         Lock.set(PickerActivity.this, first);
                         toast(getString(R.string.password_saved));
-                        recreate();
+                        then.run();
                     }
                 });
             }
@@ -206,7 +224,12 @@ public class PickerActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setView(box)
-                .setNegativeButton(R.string.cancel, null)
+                .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                    public void onCancel(DialogInterface dlg) { abort(); }
+                })
+                .setNegativeButton(R.string.cancel, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface dlg, int which) { abort(); }
+                })
                 .setPositiveButton(R.string.ok, new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface dlg, int which) {
                         answer.got(input.getText().toString());
@@ -214,6 +237,12 @@ public class PickerActivity extends Activity {
                 })
                 .show();
         input.requestFocus();
+    }
+
+    /** A password prompt was given up: opened for one switch (notification,
+     *  ADB), close; in the full picker, stay on the list. */
+    private void abort() {
+        if (getIntent().getStringExtra(EXTRA_PICK) != null) finish();
     }
 
     private void toast(String msg) {

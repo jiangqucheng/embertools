@@ -2,17 +2,18 @@
 <resources>
     <string name="acc_desc">Redirects the Home screen to your chosen launcher.</string>
     <string name="picker_label">Home picker</string>
-    <string name="picker_title">Which launcher should Home open?</string>
+    <string name="picker_title">Which launcher should Home open? 🔒</string>
     <string name="picker_current">%1$s (current)</string>
     <string name="channel_name">Home redirect</string>
     <string name="notif_title">Home → %1$s</string>
     <string name="notif_text">Tap to choose a launcher; expand to switch back</string>
     <string name="notif_switch">Back to %1$s</string>
     <string name="fire_label">Amazon launcher</string>
-    <string name="fire_row">Amazon launcher 🔒</string>
+    <string name="fire_row">Amazon launcher</string>
     <string name="set_password">Set password…</string>
     <string name="change_password">Change password…</string>
-    <string name="enter_password">Password</string>
+    <string name="enter_password">Password to switch to %1$s</string>
+    <string name="switch_to">Switch to %1$s</string>
     <string name="current_password">Current password</string>
     <string name="new_password">New password (at least %1$d characters)</string>
     <string name="repeat_password">New password again</string>
@@ -20,7 +21,7 @@
     <string name="too_short">At least %1$d characters</string>
     <string name="mismatch">The two entries differ</string>
     <string name="password_saved">Password saved</string>
-    <string name="need_password_first">Set a password first to switch to the Amazon launcher</string>
+    <string name="need_password_first">Set a password first: every launcher switch needs it</string>
     <string name="locked_out">Too many tries; wait %1$d s</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>

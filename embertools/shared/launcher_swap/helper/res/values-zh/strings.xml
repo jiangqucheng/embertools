@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="picker_label">Home 选择器</string>
-    <string name="picker_title">Home 键打开哪个桌面</string>
+    <string name="picker_title">Home 键打开哪个桌面 🔒</string>
     <string name="picker_current">%1$s（当前）</string>
     <string name="channel_name">Home 跳转</string>
     <string name="notif_title">Home → %1$s</string>
     <string name="notif_text">点按选择桌面；展开后可一键切回上一个</string>
     <string name="notif_switch">切回 %1$s</string>
     <string name="fire_label">Amazon 原生桌面</string>
-    <string name="fire_row">Amazon 原生桌面 🔒</string>
+    <string name="fire_row">Amazon 原生桌面</string>
     <string name="set_password">设置密码…</string>
     <string name="change_password">修改密码…</string>
-    <string name="enter_password">输入密码</string>
+    <string name="enter_password">输入密码以切换到 %1$s</string>
+    <string name="switch_to">切换到 %1$s</string>
     <string name="current_password">当前密码</string>
     <string name="new_password">新密码（至少 %1$d 位）</string>
     <string name="repeat_password">再输入一次新密码</string>
@@ -19,7 +20,7 @@
     <string name="too_short">至少要 %1$d 位</string>
     <string name="mismatch">两次输入不一样</string>
     <string name="password_saved">密码已保存</string>
-    <string name="need_password_first">先设置一个密码，才能切到 Amazon 原生桌面</string>
+    <string name="need_password_first">先设置一个密码：每次切换桌面都要输入它</string>
     <string name="locked_out">错误太多次，%1$d 秒后再试</string>
     <string name="ok">确定</string>
     <string name="cancel">取消</string>

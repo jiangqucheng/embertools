@@ -11,8 +11,8 @@ import android.os.Build;
 
 /**
  * The ongoing status-bar notification: "Home → <target>". Tapping it opens the
- * picker; its one action switches straight back to the previous target, which
- * is the way out if the current Home app misbehaves.
+ * picker; its one action asks for the password and switches back to the
+ * previous target, the way out if the current Home app misbehaves.
  */
 final class StatusNotification {
     private static final String CHANNEL = "home_redirect";
@@ -46,7 +46,8 @@ final class StatusNotification {
                         PendingIntent.FLAG_UPDATE_CURRENT));
 
         ComponentName prev = Targets.previous(c);
-        // No one-tap way back to the stock launcher: that one needs the password.
+        // The action opens the password prompt for that launcher (PickerActivity).
+        // "previous" is never the stock launcher; see Targets.previous.
         if (prev != null && !prev.equals(cur) && !Targets.isStock(prev) && Targets.installed(c, prev)) {
             Intent sw = new Intent(c, PickerActivity.class)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
