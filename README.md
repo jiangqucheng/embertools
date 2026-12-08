@@ -103,6 +103,13 @@ On the tablet, the helper keeps an ongoing notification, **Home → _launcher_**
   notification shade still opens over full-screen apps.
 - If the target can't be started (uninstalled, say), Home falls back to the
   previous launcher instead of staying on the Fire launcher.
+- **It repairs itself after a Fire OS update.** An update resets the two
+  settings the redirect needs, which sends Home back to the Fire launcher.
+  `apply` grants the helper `WRITE_SECURE_SETTINGS` (`pm grant`), so it puts
+  them back at boot and whenever the picker opens. Without that grant the
+  picker says what is off: it links to Accessibility settings to turn the
+  service back on (under Services, at the bottom), and says to re-run `apply`
+  for the assistant role, which only ADB can set.
 
 Over ADB nothing needs the password, which is the way back if it is forgotten,
 even from a full-screen Home app:
@@ -117,7 +124,8 @@ even from a full-screen Home app:
 the password prompt for one launcher.
 
 Side effects: the long-press-Home / assist gesture does nothing while active; a
-Fire OS update resets the settings (re-run the mod). `revert` clears everything
+Fire OS update resets the settings (the helper puts them back, see above; or
+re-run the mod). `revert` clears everything
 and uninstalls the helper.
 
 Helper source: [`shared/launcher_swap/helper/`](embertools/shared/launcher_swap/helper).

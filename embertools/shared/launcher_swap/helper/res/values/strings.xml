@@ -25,4 +25,13 @@
     <string name="locked_out">Too many tries; wait %1$d s</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
+    <string name="health_title">Home redirect is off</string>
+    <string name="health_title_slow">Home redirect is slow</string>
+    <string name="health_a11y">The accessibility service “%1$s” is off, so Home opens the Amazon launcher. Open Accessibility settings, find “%1$s” under Services at the bottom, and turn it on.</string>
+    <string name="health_assistant">This app is no longer the assistant, so switching away from the Amazon launcher takes about 5 seconds. Only a computer can restore that.</string>
+    <string name="health_fix_adb">A Fire OS update usually causes this. From a computer, connect by USB and run  python3 main.py apply launcher_swap : that puts everything back and lets this app fix it by itself next time.</string>
+    <string name="health_repaired">Home redirect was off (system update?) and is back on</string>
+    <string name="open_a11y_settings">Accessibility settings</string>
+    <string name="no_settings">Could not open Settings</string>
+    <string name="later">Later</string>
 </resources>

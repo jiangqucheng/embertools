@@ -8,7 +8,10 @@ import android.content.DialogInterface;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
+import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.provider.Settings;
 import android.text.InputType;
 import android.text.method.PasswordTransformationMethod;
 import android.util.TypedValue;
@@ -36,12 +39,28 @@ import java.util.List;
  *   am start -n <helper>/<helper>.PickerActivity --es pick <pkg>/<activity>
  * open the same password prompt for that one launcher. `apply --launcher`
  * over ADB (TARGET_FILE) is the only way to change the target without it.
+ *
+ * Each time it comes to the front it checks that the redirect is still set up
+ * (Health): if a Fire OS update reset it, it puts it back when it may, and
+ * otherwise says what to do.
  */
 public class PickerActivity extends Activity {
     static final String EXTRA_PICK = "pick";
 
     /** A list row: an app's Home screen, the stock launcher, or the password row. */
     private static final int ROW_APP = 0, ROW_FIRE = 1, ROW_PASSWORD = 2;
+
+    /** Give the system time to bind the service (after a repair, or after the
+     *  user switched it on in Settings and came back) before judging it. */
+    private static final long CHECK_DELAY_MS = 600, AFTER_REPAIR_MS = 2500;
+
+    private final Handler handler = new Handler();
+    private AlertDialog guide;
+    private boolean repaired;
+
+    private final Runnable check = new Runnable() {
+        public void run() { checkHealth(); }
+    };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -128,6 +147,63 @@ public class PickerActivity extends Activity {
             }
         });
         setContentView(list);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.postDelayed(check, CHECK_DELAY_MS);
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(check);
+        super.onPause();
+    }
+
+    /** Repair the redirect once per visit if it may; if that is not possible
+     *  or did not take, show what is off and how to fix it. */
+    private void checkHealth() {
+        if (guide != null) {
+            guide.dismiss();
+            guide = null;
+        }
+        if (Health.ok(this)) {
+            if (repaired) toast(getString(R.string.health_repaired));
+            repaired = false;
+            return;
+        }
+        if (!repaired && Health.repair(this, true)) {
+            repaired = true;
+            handler.postDelayed(check, AFTER_REPAIR_MS);
+            return;
+        }
+        showGuide();
+    }
+
+    private void showGuide() {
+        final boolean redirect = !Health.redirectOk(this);
+        String app = getApplicationInfo().loadLabel(getPackageManager()).toString();
+        StringBuilder msg = new StringBuilder();
+        if (redirect) msg.append(getString(R.string.health_a11y, app)).append("\n\n");
+        if (!Health.assistantOk(this)) msg.append(getString(R.string.health_assistant)).append("\n\n");
+        msg.append(getString(R.string.health_fix_adb));
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(redirect ? R.string.health_title : R.string.health_title_slow)
+                .setMessage(msg.toString())
+                .setNegativeButton(R.string.later, null);
+        if (redirect) {
+            b.setPositiveButton(R.string.open_a11y_settings, new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface dlg, int which) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                    } catch (Exception e) {
+                        toast(getString(R.string.no_settings));
+                    }
+                }
+            });
+        }
+        guide = b.show();
     }
 
     /** Switch Home to `cn` once the password is given (set one first if there is

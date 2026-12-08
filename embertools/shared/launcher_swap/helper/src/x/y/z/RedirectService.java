@@ -66,6 +66,11 @@ public class RedirectService extends AccessibilityService implements Handler.Cal
         StatusNotification.show(this);
     }
 
+    /** The system has bound the service (it runs in this app's process). */
+    static boolean isRunning() {
+        return instance != null;
+    }
+
     /** Tell a running service that the target changed (no-op if not running). */
     static void targetChanged() {
         RedirectService s = instance;

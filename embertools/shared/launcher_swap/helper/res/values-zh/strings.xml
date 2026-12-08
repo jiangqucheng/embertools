@@ -24,4 +24,13 @@
     <string name="locked_out">错误太多次，%1$d 秒后再试</string>
     <string name="ok">确定</string>
     <string name="cancel">取消</string>
+    <string name="health_title">Home 跳转已失效</string>
+    <string name="health_title_slow">Home 跳转变慢了</string>
+    <string name="health_a11y">无障碍服务“%1$s”被关掉了，所以 Home 键会打开 Amazon 桌面。请打开无障碍设置，在最下面的“服务”里找到“%1$s”并开启。</string>
+    <string name="health_assistant">本应用不再是系统助手，从 Amazon 桌面跳走要等约 5 秒。这一项只能用电脑恢复。</string>
+    <string name="health_fix_adb">这通常是 Fire OS 更新造成的。用 USB 连上电脑运行  python3 main.py apply launcher_swap ，就能全部恢复，而且以后本应用就能自己修好。</string>
+    <string name="health_repaired">Home 跳转之前失效了（系统更新？），已自动恢复</string>
+    <string name="open_a11y_settings">无障碍设置</string>
+    <string name="no_settings">无法打开设置</string>
+    <string name="later">稍后</string>
 </resources>

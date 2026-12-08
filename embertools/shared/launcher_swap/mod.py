@@ -10,7 +10,9 @@ Mechanism:
      by VoiceInteractionManagerService) -- which is what makes step 1 instant.
 
 Neither step needs root or unlocking.  A Fire OS update wipes the secure
-settings; just re-run this mod.
+settings.  The helper is granted WRITE_SECURE_SETTINGS (pm grant) so it puts
+them back itself at boot and when its picker opens; re-running this mod also
+works.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ HERE = Path(__file__).resolve().parent
 HELPER = HERE / "helper"
 
 TARGET_FILE = "/data/local/tmp/embertools_target"
+WRITE_SECURE_SETTINGS = "android.permission.WRITE_SECURE_SETTINGS"
 
 
 def _components(pkg: str) -> dict:
@@ -249,10 +252,13 @@ class LauncherSwap(Mod):
         role = c["app"] in ctx.adb.get_secure("voice_interaction_service")
         bound = self._a11y_bound(ctx)
         exempt = bool(self._exempt_line(ctx))
+        repair = f"{WRITE_SECURE_SETTINGS}: granted=true" in ctx.adb.shell(
+            f"dumpsys package {c['app']}")
         bits = [
             "assistant role SET" if role else "assistant role MISSING",
             "a11y bound" if bound else "a11y NOT bound",
             "app-switch exemption GRANTED" if exempt else "exemption MISSING",
+            "self-repair ON" if repair else "self-repair OFF",
         ]
         tgt = ctx.adb.shell(f"cat {TARGET_FILE} 2>/dev/null").replace("\n", "/")
         return Status(role and bound, f"target={tgt or '?'}; " + ", ".join(bits))
@@ -268,6 +274,9 @@ class LauncherSwap(Mod):
         apk = ctx.build_helper(HELPER)
         ctx.log(f"installing {apk.name}")
         ctx.log("  " + ctx.adb.install(str(apk), "-r"))
+        # lets the helper restore the settings below after a Fire OS update
+        out = ctx.adb.shell(f"pm grant {hp} {WRITE_SECURE_SETTINGS}").strip()
+        ctx.log(f"self-repair permission: {out or 'granted'}")
 
         with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False) as tf:
             tf.write(f"{pkg}\n{act}\n")

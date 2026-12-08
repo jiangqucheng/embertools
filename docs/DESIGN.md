@@ -102,8 +102,20 @@ password (`Lock`), the stock launcher included. `onServiceConnected` only nudges
 of boot: the service also reconnects on any accessibility re-bind (e.g. a
 `uiautomator` run), and must not pull the launcher over the app in use then.
 
+A Fire OS update resets `enabled_accessibility_services`,
+`accessibility_enabled` and `voice_interaction_service` to their defaults.
+`apply` grants the helper `WRITE_SECURE_SETTINGS` (a development permission,
+so `pm grant` works and survives reboots), and `Health` puts the three back:
+from `BootReceiver` after boot, and from `PickerActivity` each time it comes
+to the front. The picker also re-binds a service that is enabled but not
+bound, with the same off-then-on toggle `apply` uses. If it may not write the settings,
+or the repair does not take, the picker shows what is off, with a button to
+Accessibility settings. The assistant role can't be restored on the tablet:
+the helper's `supportsAssist=false` keeps it out of the Assist app list.
+`revert` uninstalls the helper, so the self-repair can't undo a revert.
+
 **Known limits:** assist/long-press-Home does nothing while active; a Fire OS
-update wipes the secure settings (re-run the mod); Fire OS 8 needs a variant
+update wipes the secure settings (repaired by the helper, or re-run the mod); Fire OS 8 needs a variant
 (BAL rules + the "restricted setting" accessibility gate).
 
 ## Safety
