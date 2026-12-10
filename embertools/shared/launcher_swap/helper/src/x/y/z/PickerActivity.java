@@ -46,9 +46,12 @@ import java.util.List;
  */
 public class PickerActivity extends Activity {
     static final String EXTRA_PICK = "pick";
+    /** Boolean: turn "keep in front" on (no password) or off (password). */
+    static final String EXTRA_KEEP = "keep_front";
 
-    /** A list row: an app's Home screen, the stock launcher, or the password row. */
-    private static final int ROW_APP = 0, ROW_FIRE = 1, ROW_PASSWORD = 2;
+    /** A list row: an app's Home screen, the stock launcher, "keep in front",
+     *  or the password row. */
+    private static final int ROW_APP = 0, ROW_FIRE = 1, ROW_KEEP = 2, ROW_PASSWORD = 3;
 
     /** Give the system time to bind the service (after a repair, or after the
      *  user switched it on in Settings and came back) before judging it. */
@@ -77,13 +80,21 @@ public class PickerActivity extends Activity {
             switchTo(cn);
             return;
         }
+        if (getIntent().hasExtra(EXTRA_KEEP)) {
+            setTitle(R.string.keep_title);
+            setContentView(new View(this));
+            setKeepFront(getIntent().getBooleanExtra(EXTRA_KEEP, false));
+            return;
+        }
         setTitle(R.string.picker_title);
 
         final List<ResolveInfo> apps = Targets.homeApps(this);
         final ComponentName cur = Targets.current(this);
         final PackageManager pm = getPackageManager();
         final boolean fireInstalled = Targets.installed(this, Targets.FIRE);
-        final int extra = fireInstalled ? 2 : 1;
+        final boolean keepRow = cur != null;
+        final boolean keepOn = Targets.keepFront(this);
+        final int extra = 1 + (fireInstalled ? 1 : 0) + (keepRow ? 1 : 0);
 
         ListView list = new ListView(this);
         list.setAdapter(new BaseAdapter() {
@@ -92,7 +103,10 @@ public class PickerActivity extends Activity {
             public long getItemId(int i) { return i; }
             int kind(int i) {
                 if (i < apps.size()) return ROW_APP;
-                return (fireInstalled && i == apps.size()) ? ROW_FIRE : ROW_PASSWORD;
+                int j = i - apps.size();
+                if (fireInstalled && j-- == 0) return ROW_FIRE;
+                if (keepRow && j == 0) return ROW_KEEP;
+                return ROW_PASSWORD;
             }
             public View getView(int i, View convert, ViewGroup parent) {
                 LinearLayout row = new LinearLayout(PickerActivity.this);
@@ -117,6 +131,10 @@ public class PickerActivity extends Activity {
                         text = Targets.isStock(cur) ? getString(R.string.picker_current, label) : label;
                         break;
                     }
+                    case ROW_KEEP:
+                        text = getString(keepOn ? R.string.keep_row_on : R.string.keep_row_off,
+                                Targets.label(PickerActivity.this, cur));
+                        break;
                     default:
                         text = getString(Lock.isSet(PickerActivity.this)
                                 ? R.string.change_password : R.string.set_password);
@@ -137,10 +155,13 @@ public class PickerActivity extends Activity {
         // has no LambdaMetafactory.
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int i, long id) {
+                int j = i - apps.size();
                 if (i < apps.size()) {
                     switchTo(component(apps.get(i)));
-                } else if (fireInstalled && i == apps.size()) {
+                } else if (fireInstalled && j-- == 0) {
                     switchTo(Targets.FIRE);
+                } else if (keepRow && j == 0) {
+                    setKeepFront(!keepOn);
                 } else {
                     changePassword();
                 }
@@ -232,6 +253,41 @@ public class PickerActivity extends Activity {
         });
     }
 
+    /** Turn "keep in front" on (needs a password to exist, since turning it
+     *  off asks for it) or off (asks for the password). */
+    private void setKeepFront(final boolean on) {
+        final boolean single = getIntent().hasExtra(EXTRA_KEEP);
+        final Runnable done = new Runnable() {
+            public void run() {
+                Targets.setKeepFront(PickerActivity.this, on);
+                RedirectService.targetChanged();
+                StatusNotification.show(PickerActivity.this);
+                toast(getString(on ? R.string.keep_now_on : R.string.keep_now_off,
+                        Targets.label(PickerActivity.this, Targets.current(PickerActivity.this))));
+                if (single) finish(); else recreate();
+            }
+        };
+        if (on == Targets.keepFront(this)) {
+            if (single) finish();
+            return;
+        }
+        if (on) {
+            if (Lock.isSet(this)) {
+                done.run();
+            } else {
+                toast(getString(R.string.need_password_first));
+                askNewPassword(done);
+            }
+            return;
+        }
+        askPassword(getString(R.string.keep_password), new Answer() {
+            public void got(String pw) {
+                if (checkOrComplain(pw)) done.run();
+                else abort();
+            }
+        });
+    }
+
     /** Set the password, or change it after the current one is given. */
     private void changePassword() {
         final Runnable refresh = new Runnable() {
@@ -315,10 +371,10 @@ public class PickerActivity extends Activity {
         input.requestFocus();
     }
 
-    /** A password prompt was given up: opened for one switch (notification,
+    /** A password prompt was given up: opened for one action (notification,
      *  ADB), close; in the full picker, stay on the list. */
     private void abort() {
-        if (getIntent().getStringExtra(EXTRA_PICK) != null) finish();
+        if (getIntent().getStringExtra(EXTRA_PICK) != null || getIntent().hasExtra(EXTRA_KEEP)) finish();
     }
 
     private void toast(String msg) {

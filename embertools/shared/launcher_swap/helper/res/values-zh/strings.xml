@@ -33,4 +33,13 @@
     <string name="open_a11y_settings">无障碍设置</string>
     <string name="no_settings">无法打开设置</string>
     <string name="later">稍后</string>
+    <string name="keep_title">锁定在前台</string>
+    <string name="keep_row_off">把 %1$s 锁定在前台</string>
+    <string name="keep_row_on">✓ 正在把 %1$s 锁定在前台（点按解除）</string>
+    <string name="keep_password">输入密码以解除前台锁定</string>
+    <string name="keep_now_on">%1$s 已锁定在前台；解除需要密码</string>
+    <string name="keep_now_off">%1$s 已解除前台锁定</string>
+    <string name="notif_title_kept">Home → %1$s · 已锁定在前台</string>
+    <string name="notif_keep_on">锁定在前台</string>
+    <string name="notif_keep_off">解除前台锁定</string>
 </resources>

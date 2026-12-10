@@ -103,6 +103,18 @@ On the tablet, the helper keeps an ongoing notification, **Home → _launcher_**
   notification shade still opens over full-screen apps.
 - If the target can't be started (uninstalled, say), Home falls back to the
   previous launcher instead of staying on the Fire launcher.
+- **It recovers when the helper is killed.** On a low-memory tablet the
+  system can kill the Home app and the helper together (or restart
+  system_server); the Fire launcher is then in front by the time the helper is
+  back. When it reconnects, and whenever the Fire launcher is in front and
+  changes (Home pressed on it, say), the helper brings the target back.
+- **Keep in front** (a picker row and a notification action) is for a Home app
+  used as a kiosk, e.g. a Home Assistant dashboard: while it is on, any other
+  app that comes to the front is replaced by the target within a few seconds
+  (a 2 s check backs up the window events). The notification shade, system
+  and permission dialogs, the keyboard and the picker stay usable. Turning it
+  off asks for the password. It is off by default, since a launcher's job is
+  to open other apps.
 - **It repairs itself after a Fire OS update.** An update resets the two
   settings the redirect needs, which sends Home back to the Fire launcher.
   `apply` grants the helper `WRITE_SECURE_SETTINGS` (`pm grant`), so it puts
@@ -115,7 +127,8 @@ Over ADB nothing needs the password, which is the way back if it is forgotten,
 even from a full-screen Home app:
 
 - `apply launcher_swap --launcher <pkg>/<activity>` switches Home at once: a
-  target set with `apply` wins over a choice made on the tablet.
+  target set with `apply` wins over a choice made on the tablet. Any `apply`
+  also turns off **Keep in front**.
 - `adb shell pm clear <helper>` deletes the password (and the tablet-side
   choices; Android also drops the accessibility service on clear), then re-run
   `apply launcher_swap`.

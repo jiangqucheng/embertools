@@ -12,7 +12,8 @@ import android.os.Build;
 /**
  * The ongoing status-bar notification: "Home → <target>". Tapping it opens the
  * picker; its one action asks for the password and switches back to the
- * previous target, the way out if the current Home app misbehaves.
+ * previous target, the way out if the current Home app misbehaves. A second
+ * action turns "keep in front" on, or off behind the password (Targets.keepFront).
  */
 final class StatusNotification {
     private static final String CHANNEL = "home_redirect";
@@ -37,7 +38,8 @@ final class StatusNotification {
 
         ComponentName cur = Targets.current(c);
         b.setSmallIcon(R.drawable.ic_home)
-                .setContentTitle(c.getString(R.string.notif_title, Targets.label(c, cur)))
+                .setContentTitle(c.getString(Targets.keepFront(c) ? R.string.notif_title_kept : R.string.notif_title,
+                        Targets.label(c, cur)))
                 .setContentText(c.getString(R.string.notif_text))
                 .setOngoing(true)
                 .setShowWhen(false)
@@ -55,6 +57,16 @@ final class StatusNotification {
             b.addAction(new Notification.Action.Builder(0,
                     c.getString(R.string.notif_switch, Targets.label(c, prev)),
                     PendingIntent.getActivity(c, 1, sw, PendingIntent.FLAG_UPDATE_CURRENT)).build());
+        }
+        if (cur != null) {
+            // "Keep in front": on at once, off behind the password (PickerActivity).
+            boolean kept = Targets.keepFront(c);
+            Intent keep = new Intent(c, PickerActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(PickerActivity.EXTRA_KEEP, !kept);
+            b.addAction(new Notification.Action.Builder(0,
+                    c.getString(kept ? R.string.notif_keep_off : R.string.notif_keep_on),
+                    PendingIntent.getActivity(c, 2, keep, PendingIntent.FLAG_UPDATE_CURRENT)).build());
         }
         nm.notify(ID, b.build());
     }

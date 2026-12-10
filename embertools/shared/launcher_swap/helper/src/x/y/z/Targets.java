@@ -86,6 +86,31 @@ final class Targets {
         e.apply();
     }
 
+    /** "Keep in front": while on, the redirect brings the target back whenever
+     *  another app comes to the front, not only the stock launcher. Turning it
+     *  off asks for the password (PickerActivity). Any later write of
+     *  TARGET_FILE (embertools `apply`, even with the same target) turns it
+     *  off, so ADB is a way out here too. */
+    static boolean keepFront(Context c) {
+        SharedPreferences p = prefs(c);
+        return p.getBoolean("keep_front", false)
+                && fileStamp().equals(p.getString("keep_front_file", ""));
+    }
+
+    static void setKeepFront(Context c, boolean on) {
+        prefs(c).edit()
+                .putBoolean("keep_front", on)
+                .putString("keep_front_file", fileStamp())
+                .apply();
+    }
+
+    /** TARGET_FILE's target and time of last write. */
+    private static String fileStamp() {
+        ComponentName file = fromFile();
+        return (file == null ? "" : file.flattenToString())
+                + "@" + new File(TARGET_FILE).lastModified();
+    }
+
     private static ComponentName fromFile() {
         try {
             File f = new File(TARGET_FILE);

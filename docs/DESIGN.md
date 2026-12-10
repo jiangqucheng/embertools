@@ -98,9 +98,29 @@ helper's ongoing notification or its drawer entry) and kept in the helper's
 SharedPreferences; a newer target in `/data/local/tmp/embertools_target` (a
 fresh `apply`) wins over it, so ADB access needs no password. Every switch on
 the tablet (picker, notification action, the `pick` extra) goes through the
-password (`Lock`), the stock launcher included. `onServiceConnected` only nudges to the target within 3 min
-of boot: the service also reconnects on any accessibility re-bind (e.g. a
-`uiautomator` run), and must not pull the launcher over the app in use then.
+password (`Lock`), the stock launcher included.
+
+The redirect fires on a stock-launcher `TYPE_WINDOW_STATE_CHANGED`; on a
+`TYPE_WINDOW_CONTENT_CHANGED` from it while it is the active window (it was
+already in front, so no new window: at most once a second); and on connect, if
+the active window is the stock launcher. The last covers a helper killed
+together with the Home app (low memory, a system_server restart): the system
+rebinds the service, but the event that showed the stock launcher was missed.
+Telling the active window needs `canRetrieveWindowContent` (`getRootInActiveWindow`).
+This replaces the old nudge within 3 min of boot, which missed a system_server
+restart (elapsedRealtime keeps counting) and a low-memory kill. Rebinds with
+some other app in front (a `uiautomator` run) change nothing.
+
+"Keep in front" (`Targets.keepFront`) extends the redirect to every app except
+the target, this app, the system UI, the package installer and the enabled
+keyboards: a window-state event from one schedules an active-window check
+300 ms later, and a 2 s timer checks too while the screen is on. It is kept with
+TARGET_FILE's contents and mtime, so any `apply` turns it off. The helper is
+already a visible service (`oom_score_adj` 100) while bound, just behind the
+foreground app, so it is killed only when memory is nearly gone (seen when a
+Home Assistant dashboard grew to 1.8 GB and the same pass killed it in the
+foreground). No app can rank higher without being a system app, so the design
+relies on the system's rebind plus the connect check.
 
 A Fire OS update resets `enabled_accessibility_services`,
 `accessibility_enabled` and `voice_interaction_service` to their defaults.

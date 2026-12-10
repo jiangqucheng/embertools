@@ -34,4 +34,13 @@
     <string name="open_a11y_settings">Accessibility settings</string>
     <string name="no_settings">Could not open Settings</string>
     <string name="later">Later</string>
+    <string name="keep_title">Keep in front</string>
+    <string name="keep_row_off">Keep %1$s in front</string>
+    <string name="keep_row_on">✓ Keeping %1$s in front (tap to stop)</string>
+    <string name="keep_password">Password to stop keeping it in front</string>
+    <string name="keep_now_on">%1$s stays in front; stopping it needs the password</string>
+    <string name="keep_now_off">%1$s is no longer kept in front</string>
+    <string name="notif_title_kept">Home → %1$s · kept in front</string>
+    <string name="notif_keep_on">Keep in front</string>
+    <string name="notif_keep_off">Stop keeping in front</string>
 </resources>
